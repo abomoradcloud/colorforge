@@ -2,7 +2,7 @@
 
 **Workflow files:** `.github/workflows/ci.yml` (continuous integration) and `.github/workflows/release.yml` (release delivery)
 **Runner:** GitHub-hosted `windows-latest` (64-bit Windows)
-**Verification status in this delivery:** workflows are written, YAML-validated and their steps were executed locally with the same commands and tools; **they have not yet run on GitHub** because git/GitHub operations were intentionally skipped for this delivery. See §6.
+**Verification status:** executed successfully on GitHub for v1.0.0 on 2026-12-21 — **CI run [`50879949737`](https://github.com/abomoradcloud/colorforge/actions/runs/50879949737) green** (all jobs/steps) and **Release run [`50879978242`](https://github.com/abomoradcloud/colorforge/actions/runs/50879978242) green**, publishing [`v1.0.0`](https://github.com/abomoradcloud/colorforge/releases/tag/v1.0.0). See §5 and §6 for the evidence.
 
 ---
 
@@ -132,18 +132,34 @@ Every command the workflows run was executed locally on 2026-12-21 against this 
 | Real EXE launch | `Start-Process dist\ColorForge-v1.0.0-windows-x64.exe`, wait for window, `CloseMainWindow()` | window `Abomorad ColorForge v1.0.0` appeared in 6.1 s, responding, closed gracefully, log normal, no leftover processes |
 | Version resource | PowerShell `(Get-Item exe).VersionInfo` | CompanyName `AhmedMediaWorkx`, ProductName `Abomorad ColorForge`, FileVersion/ProductVersion `1.0.0` |
 | Checksum | `Get-FileHash ... -Algorithm SHA256` vs `dist/SHA256SUMS.txt` | match (`1dfe8001…737e08`) |
-| Release publish | `gh release create/upload` | **not executed** — no GitHub repository was created or pushed |
+| Release publish | `gh release create/upload` (workflow `release.yml` on runner) | **executed** — Release run 50879978242 published `v1.0.0` with the EXE + `SHA256SUMS.txt`; asset digests verified via GitHub API |
 
 `docs/testing_report.md` records the full results and `docs/release_checklist.md` the release sign-off.
 
 ---
 
-## 6. Not yet verified on GitHub
+## 6. GitHub execution results (2026-12-21)
 
-- The workflows have not been executed by GitHub Actions, because this delivery intentionally skipped `git init`, commits, pushes, repository creation and releases at the author's request. The YAML is parsed/validated and the scripts inside the `run:` steps were exercised locally.
-- GitHub-hosted runners are ephemeral Windows VMs. The UI tests construct real Tk windows; on `windows-latest` the interactive desktop session normally allows this. If a future runner image restricts desktop access, `tests/test_ui.py` and the two window tests in `tests/test_branding.py` call `pytest.skip("Tk display unavailable: …")` rather than fail; the frozen EXE self-test also checks `Tk display`. Watch the first CI run for skipped UI tests.
-- If your organisation restricts `GITHUB_TOKEN` to read-only by default, the workflow-level `permissions: contents: write` still applies unless an organisation policy overrides it; in that case allow write for this repository under **Settings → Actions → General → Workflow permissions**.
-- The EXE is not code-signed. Windows SmartScreen reputation is earned over downloads; for signed releases add a code-signing step (for example `signtool` with a certificate stored in repository secrets) before the release publish step.
+The repository was pushed to **<https://github.com/abomoradcloud/colorforge>** (public, default branch `main`):
+
+- **Commit `64704bbee911f2decff399019c28943f319a9d36`** — `Abomorad ColorForge v1.0.0` on `main`.
+- **Annotated tag `v1.0.0`** (tag object `3c4d3c1d86d78fe9892e56273ad88ad8333121af`) pointing at `64704bb`.
+- **CI run [`50879949737`](https://github.com/abomoradcloud/colorforge/actions/runs/50879949737)** — `success`:
+  - `Tests (Python 3.11)` — success, every step (checkout, setup, install, byte-compile, source self-test, pytest).
+  - `Tests (Python 3.13)` — success, every step.
+  - `Build Windows EXE` — success, every step (install build deps, `tools/build_windows_exe.py`, frozen EXE self-test with report assertions, artifact upload).
+- **Release run [`50879978242`](https://github.com/abomoradcloud/colorforge/actions/runs/50879978242)** — `success`:
+  - single job `Build & publish v1.0.0`, every step succeeded: tag/version match, install, byte-compile, pytest, EXE build, frozen EXE self-test, `gh release create` publish.
+- **Published release:** <https://github.com/abomoradcloud/colorforge/releases/tag/v1.0.0> (`Abomorad ColorForge v1.0.0`, published 2026-12-21T19:26:53Z, not draft/prerelease):
+
+  | Asset | Size | SHA-256 (GitHub API `digest` and `SHA256SUMS.txt`) |
+  | --- | ---: | --- |
+  | `ColorForge-v1.0.0-windows-x64.exe` | 70,560,322 bytes | `1502e35b99379a89af0f978ed173f8236536065c1a4d68172927f6b487606c28` |
+  | `SHA256SUMS.txt` | 101 bytes | file digest `f0cf39b8cbb95089064a94afa1fbdd0ded9621e553d32fd97f3a08ba1e896b41`; its line matches the EXE digest above |
+
+- **Environment difference:** the runner built the EXE with Python 3.13 on `windows-latest` (70,560,322 bytes), while the local build used Python 3.15.2 on Windows 11 (71,271,504 bytes, SHA-256 `1dfe8001…737e08`). PyInstaller output is not byte-reproducible across environments, so each binary is accompanied by its own `SHA256SUMS.txt`; the release asset hash is the one above. The frozen EXE self-test passed on the runner; the interactive real-window launch check was performed on the local build.
+
+**Remaining caveats:** the EXE is not code-signed (SmartScreen reputation warning expected); if an organisation read-only token policy is applied later, allow `contents: write` as described in §7. The tests jobs succeeded; the workflow logs were not inspected line-by-line for the number of Tk tests skipped, though the documented `pytest.skip` guard remains in place if a runner ever lacks a desktop session.
 
 ---
 

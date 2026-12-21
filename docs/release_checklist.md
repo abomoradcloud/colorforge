@@ -76,11 +76,22 @@ The only test-run warnings are `ResourceWarning: unclosed file` messages from th
 - [x] Archive extracted to a fresh temporary directory and verified from the extracted copy: no excluded directories/files present; `python app.py --self-test` passed; byte-compilation passed; the full test suite passed from the extracted copy (`python -m pytest -q`: **599 passed, 0 failed, 0 skipped**).
 - [x] The EXE + `SHA256SUMS.txt` are separate release assets (not inside the source archive); the GitHub Release workflow attaches both when a version tag is pushed.
 
+## 4.3 GitHub repository, Actions and Release (pushed 2026-12-21)
+
+- [x] Repository: **<https://github.com/abomoradcloud/colorforge>** (public, default branch `main`, remote `origin`); initial commit `64704bbee911f2decff399019c28943f319a9d36` — `Abomorad ColorForge v1.0.0` (67 tracked files, `build/`, `dist/`, `.venv/`, caches ignored).
+- [x] Annotated tag `v1.0.0` (tag object `3c4d3c1d86d78fe9892e56273ad88ad8333121af`) pushed and verified by the workflow against `ai_colorist.__version__ = 1.0.0`.
+- [x] **CI run [`50879949737`](https://github.com/abomoradcloud/colorforge/actions/runs/50879949737)** — `success`: `Tests (Python 3.11)` success, `Tests (Python 3.13)` success, `Build Windows EXE` success (PyInstaller build, frozen EXE `--self-test --report` assertions, artifact upload).
+- [x] **Release run [`50879978242`](https://github.com/abomoradcloud/colorforge/actions/runs/50879978242)** — `success`: single job `Build & publish v1.0.0`, every step green (tag/version check, install, byte-compile, tests, EXE build, frozen self-test, `gh release create`).
+- [x] **GitHub Release [`v1.0.0`](https://github.com/abomoradcloud/colorforge/releases/tag/v1.0.0)** — `Abomorad ColorForge v1.0.0`, published `2026-12-21T19:26:53Z`, not draft or prerelease:
+  - `ColorForge-v1.0.0-windows-x64.exe` — **70,560,322 bytes**, SHA-256 `1502e35b99379a89af0f978ed173f8236536065c1a4d68172927f6b487606c28` (GitHub asset digest and `SHA256SUMS.txt` agree).
+  - `SHA256SUMS.txt` — 101 bytes.
+- Note: the runner-built EXE (Python 3.13 on `windows-latest`) is not byte-identical to the local EXE in §4.1 (Python 3.15.2); each binary has its own matching `SHA256SUMS.txt`. The runner verified the release EXE with the frozen self-test; the interactive window launch was verified on the local build.
+
 ## 5. Known limitations / not verified in this environment
 
-- **GitHub Actions / GitHub Release not executed:** at the author's request all git and GitHub operations were skipped for this delivery (no `git init`, commits, remotes, pushes, tags or releases were made). `.github/workflows/ci.yml` and `.github/workflows/release.yml` are provided and ready; their steps were executed locally with identical commands, tools and pass criteria. Running them on GitHub (first push to `main` and pushing tag `v1.0.0`) is the remaining CI/CD verification step; instructions are in `README.md` and `docs/ci_cd.md`.
-- **DaVinci Resolve 21 Free is not installed** in the build environment, so manually importing and applying the exported `.cube` inside Resolve could not be executed. Mitigation: strict `.cube` spec compliance, internal parser/writer round-trip, and independent verification with ffmpeg's `lut3d` filter (see §3 and `docs/testing_report.md` §5). This remains the one external integration to spot-check on a machine with Resolve.
-- **EXE signing:** the EXE is unsigned; see §4.1.
+- **Ubuntu/other-OS runtime, DaVinci Resolve 21 Free import** remain outside the Windows runner coverage; DaVinci Resolve 21 Free is not installed in the build environment, so manually importing and applying the exported `.cube` inside Resolve could not be executed. Mitigation: strict `.cube` spec compliance, internal parser/writer round-trip, and independent verification with ffmpeg's `lut3d` filter (see §3 and `docs/testing_report.md` §5). This remains the one external integration to spot-check on a machine with Resolve.
+- **EXE signing:** the local and GitHub-built EXEs are unsigned; SmartScreen reputation warnings are expected until signed. See §4.1.
+- **GitHub release GUI launch:** the release workflow runs the frozen EXE `--self-test --report` (all 9 checks + `Frozen build: True`) on the runner, not an interactive desktop session; real-window launch, responsiveness and graceful close were verified on the local build (§3).
 - **Frozen GUI end-to-end automation:** the frozen EXE was verified by self-test, version resource, real launch, responding window and graceful close; the full interactive workflow is covered by the source UI tests, not by a frozen-window GUI driver.
 - Visual appearance was inspected via automated window construction, the real launched window and screenshot review of the main window and About dialog; interactive mouse dragging of the viewer split handle and OS file-picker dialogs was exercised through handlers/API and monkeypatched dialogs rather than a physical GUI automation driver.
 - Log/HDR footage is not decoded by design; the app warns (ICC profile, flat/Log-like heuristic, HDR banner) and requires the user to normalise to Rec.709/sRGB before applying the LUT.
@@ -89,7 +100,7 @@ The only test-run warnings are `ResourceWarning: unclosed file` messages from th
 
 ## 6. Sign-off
 
-- QA & Testing: automated suite (599/599), branding/About-dialog tests, frozen EXE self-test and launch, independent LUT interoperability, metrics and limitations documented in `docs/testing_report.md` — **passed with the Resolve manual-import and GitHub-run limitations above**.
-- Integration & Release: rebrand, EXE packaging, archive and extracted-copy verification complete; CI/CD workflows delivered — **approved for v1.0.0 delivery**, pending first GitHub run when git is enabled.
+- QA & Testing: automated suite (599/599), branding/About-dialog tests, frozen EXE self-test and launch, independent LUT interoperability, metrics and limitations documented in `docs/testing_report.md` — **passed with the Resolve manual-import limitation above**.
+- Integration & Release: rebrand, EXE packaging, archive and extracted-copy verification complete; GitHub repository pushed, **CI run 50879949737 green**, **Release run 50879978242 green**, GitHub Release **v1.0.0** published with EXE + `SHA256SUMS.txt` — **approved and shipped**.
 - Author credit: **Ahmed Wael (Abomorad) · AhmedMediaWorkx · https://ahmedmediaworkx.me**
 - Date: 2026-12-21

@@ -211,7 +211,13 @@ Build artefacts (`build/`, `dist/`, `*.spec`) are git-ignored and can be deleted
 
 ## CI/CD (GitHub Actions)
 
-Two workflows are included in `.github/workflows/` and are ready to run as soon as the project is pushed to GitHub. **They were authored and reviewed locally but have not been executed on GitHub in this workspace because git operations were intentionally skipped for this delivery.**
+Two workflows are included in `.github/workflows/` and **have been executed successfully on GitHub for v1.0.0** (repository [`abomoradcloud/colorforge`](https://github.com/abomoradcloud/colorforge)):
+
+- **CI run [`50879949737`](https://github.com/abomoradcloud/colorforge/actions/runs/50879949737)** (push to `main`, commit `64704bb`): Tests on Python 3.11, Tests on Python 3.13, Build Windows EXE (including frozen EXE self-test and artifact upload) — all green.
+- **Release run [`50879978242`](https://github.com/abomoradcloud/colorforge/actions/runs/50879978242)** (tag `v1.0.0`): version/tag check, tests, EXE build, frozen EXE self-test and GitHub Release publish — all green.
+- **Published release:** [Abomorad ColorForge v1.0.0](https://github.com/abomoradcloud/colorforge/releases/tag/v1.0.0) with `ColorForge-v1.0.0-windows-x64.exe` (70,560,322 bytes, SHA-256 `1502e35b99379a89af0f978ed173f8236536065c1a4d68172927f6b487606c28`) and `SHA256SUMS.txt`.
+
+The GitHub release binary is built on the runner with Python 3.13 and is not byte-identical to the local Python 3.15.2 build in the table above; `SHA256SUMS.txt` attached to each release is authoritative for that binary. The first delivery had git skipped at the author's request; the repository, tag and release were pushed afterwards.
 
 ### `ci.yml` — continuous integration
 

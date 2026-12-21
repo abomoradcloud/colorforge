@@ -18,6 +18,7 @@ First production release.
 - Windows EXE version resource (CompanyName, ProductName, FileDescription, Copyright, …).
 - `--self-test --report PATH` gives the windowed EXE and CI a machine-checkable report; self-test now also runs ffmpeg and a 17³ LUT write/re-read/apply round-trip and checks the brand assets.
 - GitHub Actions CI (`ci.yml`: tests on Python 3.11 & 3.13, compile check, EXE build + EXE self-test, artifact upload) and Release workflow (`release.yml`: tag `v*.*.*` → tests → EXE build → EXE self-test → SHA-256 → GitHub Release with the EXE attached).
+- Published at <https://github.com/abomoradcloud/colorforge> — tag `v1.0.0`; CI run 50879949737 green, Release run 50879978242 green; release EXE 70,560,322 bytes, SHA-256 `1502e35b99379a89af0f978ed173f8236536065c1a4d68172927f6b487606c28` + `SHA256SUMS.txt`.
 - MIT `LICENSE`, `.gitignore`, `requirements-build.txt`, `CHANGELOG.md`.
 
 ### Application
