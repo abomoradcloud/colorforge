@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Byte-compile check
+        run: python -m compileall -q app.py ai_colorist tools tests
+
+      - name: Application self-test
+        run: python app.py --self-test
+
+      - name: Run test suite
+        run: python -m pytest -q
+
+  build-windows-exe:
+    name: Build Windows EXE
+    needs: tests
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-build.txt
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+
+      - name: Build standalone EXE
+        run: python tools/build_windows_exe.py
+
+      - name: Self-test the built EXE
+        run: |
+          $exe = Get-ChildItem dist/ColorForge-v*-windows-x64.exe | Select-Object -First 1
+          if (-not $exe) { throw "Release-named EXE was not produced" }
+          $report = Join-Path $env:RUNNER_TEMP "colorforge-exe-selftest.txt"
+          $process = Start-Process -FilePath $exe.FullName -ArgumentList "--self-test", "--report", $report -Wait -PassThru
+          if (-not (Test-Path $report)) { throw "EXE self-test did not write its report" }
+          Get-Content $report
+          if ($process.ExitCode -ne 0) { throw "EXE self-test failed with exit code $($process.ExitCode)" }
+          $text = Get-Content $report -Raw
+          if ($text -notmatch "Frozen build: True") { throw "Self-test report did not detect the frozen EXE build" }
+          if ($text -notmatch "Self-test passed") { throw "Self-test report did not report success" }
+          Get-Content dist/SHA256SUMS.txt | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ColorForge-${{ github.sha }}-windows-x64
+          path: |
+            dist/ColorForge-v*-windows-x64.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
